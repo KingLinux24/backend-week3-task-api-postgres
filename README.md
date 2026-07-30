@@ -120,5 +120,69 @@ uvicorn main:app --reload --port 8000
 
 ## AI vs me
 
-_(Fill in after completing the optional Stage 6 bonus — your own prompt, what
-the AI got right/wrong, and what your prompt was missing.)_
+### My Prompt to the AI
+
+"I need you to containerize a task CRUD API onto PostgreSQL using Docker. Here are the specifications:
+
+**Language & Stack:**
+- Python 3.10+ with FastAPI
+- Use psycopg library as the PostgreSQL driver
+- Keep the database logic in a separate module (database.py)
+
+**Database Schema:**
+- Create a `tasks` table with columns: id (serial primary key), title (text), done (boolean)
+- Implement seed-once logic: insert exactly 3 example tasks only when the table is empty on first run
+
+**API Endpoints (must maintain identical behavior):**
+- GET /tasks - Return all tasks
+- GET /tasks/{id} - Return single task by id, 404 if not found
+- POST /tasks - Create new task with { "title": str }, validate title present/non-empty, return 201 with created task
+- PUT /tasks/{id} - Update task with { "title"?: str, "done"?: bool }, validate title if provided, return 200 with updated task
+- DELETE /tasks/{id} - Delete task, return 204 on success, 404 if not found
+
+**Security Requirements:**
+- Database password must come from .env file (never hardcoded)
+- Use parameterized queries for all SQL operations (%s placeholders for psycopg)
+- .env file must be git-ignored
+- Commit .env.example with placeholder values
+
+**Docker Requirements:**
+- Create a Dockerfile for the FastAPI application
+- Create docker-compose.yaml with two services: api (your app) and db (postgres)
+- Use official postgres image with environment variables for password and database name
+- Configure a named volume for PostgreSQL data persistence
+- App must connect to database using service name 'db' within the docker network
+- Single command startup: docker compose up
+
+**Additional Requirements:**
+- All database operations must use parameterized queries
+- Proper error handling with appropriate HTTP status codes
+- Data must persist across docker compose down/up cycles due to the volume"
+
+### What the AI Did Better
+
+The AI implemented:
+1. **Health checks in docker-compose**: Added healthcheck for both the database (pg_isready) and the API service, ensuring proper startup sequencing
+2. **Enhanced health endpoint**: The /health endpoint actually tests database connectivity rather than just returning a static response
+3. **Better depends_on conditions**: Used `condition: service_healthy` to ensure the database is actually ready before the app starts
+4. **More robust Dockerfile**: Used `python:3.10-slim` for a smaller image base and included `--no-cache-dir` for cleaner builds
+
+### What the AI Got Wrong
+
+The AI made these mistakes:
+1. **Hardcoded credentials**: In ai-compose.yaml, the DATABASE_URL is hardcoded as `postgresql://postgres:dev@db:5432/tasks` instead of reading from environment variables
+2. **Module naming**: Used `ai_database` and `ai_main` instead of the standard `database` and `main` module names
+3. **Dockerfile entrypoint**: Used `ai_main:app` which would fail since the actual module should be `main:app`
+4. **Missing .env integration**: The AI didn't show how to integrate .env file reading in the docker-compose setup
+
+### What My Prompt Forgot to Specify
+
+My prompt missed several critical details:
+1. **Specific module naming**: I didn't specify that the modules should be named `database.py` and `main.py` (not ai_*)
+2. **Docker-compose environment variable usage**: I didn't explicitly state that docker-compose should read from .env file using `${VARIABLE}` syntax
+3. **Health check specifics**: I didn't specify that health checks should be implemented in docker-compose
+4. **Dockerfile naming**: I didn't specify the exact entrypoint command and module naming conventions
+
+### Improved Prompt (Second Attempt)
+
+"Additionally to the previous requirements: Use standard module names (database.py, main.py). In docker-compose.yaml, use environment variable substitution like `${POSTGRES_PASSWORD}` to read from .env file. Add health checks to both services using pg_isready for the database and curl for the API. Ensure the Dockerfile uses the correct module name in the CMD instruction (main:app, not ai_main:app)."
