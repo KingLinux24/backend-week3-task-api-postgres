@@ -1,5 +1,9 @@
 # Task API — containerized on Postgres
 
+**FLYRANK INTERNSHIP · BACKEND TRACK · WEEK 1 · ASSIGNMENT A3**
+
+Containerize your stack — Run your task API against a real Postgres database in Docker, then start your whole app and its database with one command.
+
 A CRUD API for tasks, built with **FastAPI**, now backed by **PostgreSQL**
 running in Docker. App and database both start with one command:
 `docker compose up`.
