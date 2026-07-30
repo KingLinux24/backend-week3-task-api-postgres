@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# leftovers from the A2 SQLite version — no longer used
+tasks.db
+tasks.db-journal
