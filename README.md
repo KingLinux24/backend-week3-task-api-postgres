@@ -31,8 +31,8 @@ Then in another terminal:
 curl -i http://localhost:8000/tasks
 ```
 
-You should see 3 seeded tasks. Stop with `Ctrl+C`, then `docker compose down`
-(add `-v` only if you want to wipe the data volume too).
+<img width="988" height="532" alt="Screenshot 2026-07-30 171324" src="https://github.com/user-attachments/assets/5bbf3d33-6b5c-4875-98e6-752720f90aa6" />
+
 
 Swagger UI is still available at **http://localhost:8000/docs**.
 
