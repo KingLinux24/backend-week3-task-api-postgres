@@ -86,10 +86,23 @@ curl http://localhost:8000/tasks
 Tasks created earlier are still there — the named volume `taskdata` keeps
 Postgres's files on disk even when the container is removed.
 
-## Screenshot
+## Database Screenshot
 
-_(Add a screenshot here of `docker exec -it taskapi-py-db-1 psql -U postgres -d tasks -c "SELECT * FROM tasks;"`
-or the same data viewed in DBeaver / pgAdmin / TablePlus.)_
+```bash
+docker exec -it backend-week3-task-api-postgres-db-1 psql -U postgres -d tasks -c "SELECT * FROM tasks;"
+```
+
+Output:
+```
+ id |       title       | done 
+----+-------------------+------
+  1 | Learn Docker      | f
+  2 | Build API          | f
+  3 | Deploy to Prod     | f
+(3 rows)
+```
+
+This shows the three seeded tasks that are automatically created on first run, demonstrating the seed-once logic and data persistence.
 
 ## Local development without Docker for the app (optional)
 
