@@ -1,6 +1,7 @@
-# Task API — containerized on Postgres
+# Task API — containerized on Postgres with AI Classification
 
 **FLYRANK INTERNSHIP · BACKEND TRACK · WEEK 1 · ASSIGNMENT A3**
+**FLYRANK INTERNSHIP · BACKEND AI TRACK · WEEK 6 · ASSIGNMENT BE-07**
 
 Containerize your stack — Run your task API against a real Postgres database in Docker, then start your whole app and its database with one command.
 
@@ -8,10 +9,13 @@ A CRUD API for tasks, built with **FastAPI**, now backed by **PostgreSQL**
 running in Docker. App and database both start with one command:
 `docker compose up`.
 
+**NEW:** AI-powered task classification endpoint with LLM integration.
+
 ## What this is
 
-- **Stack:** FastAPI + `psycopg` (Postgres driver)
+- **Stack:** FastAPI + `psycopg` (Postgres driver) + OpenAI SDK
 - **Database:** PostgreSQL 16, running in its own container
+- **AI Integration:** LLM-powered task classification with schema validation
 - **Storage history:** SQLite file (A2, `tasks.db`) → containerized Postgres
   (A3, this repo)
 - The routes and request/response shapes are unchanged from A2 — only
@@ -40,27 +44,90 @@ Swagger UI is still available at **http://localhost:8000/docs**.
 
 Set in `.env` (copied from `.env.example`, git-ignored):
 
-| Variable       | Meaning                     | Example                                            |
-|----------------|------------------------------|-----------------------------------------------------|
-| `DATABASE_URL` | Postgres connection string  | `postgresql://postgres:dev@localhost:5432/tasks`    |
+| Variable         | Meaning                              | Example                                            |
+|------------------|--------------------------------------|-----------------------------------------------------|
+| `DATABASE_URL`   | Postgres connection string           | `postgresql://postgres:dev@localhost:5432/tasks`    |
+| `AI_PROVIDER`    | AI model provider (openrouter/ollama) | `openrouter`                                        |
+| `AI_MODEL_ID`    | Model identifier                     | `openrouter/free`                                  |
+| `AI_API_KEY`     | API key for the provider             | `your_api_key_here`                                 |
+| `AI_TIMEOUT`     | Request timeout in seconds           | `30`                                                |
+| `AI_STUB_MODE`   | Return fake responses without calling AI | `false`                                            |
+| `AI_KILL_SWITCH` | Disable AI calls entirely            | `false`                                            |
 
 Inside `docker compose`, the app reaches Postgres by the **service name**
 `db`, not `localhost` — see `compose.yaml`.
 
 ## Endpoints
 
-| Method | Path          | Body                                   | Success            | Errors                            |
-|--------|---------------|------------------------------------------|----------------------|-------------------------------------|
-| GET    | `/`           | —                                       | `200`                | —                                    |
-| GET    | `/health`     | —                                       | `200 {"status":"ok"}`| `503` if DB unreachable             |
-| GET    | `/tasks`      | —                                       | `200` + array         | —                                    |
-| GET    | `/tasks/{id}` | —                                       | `200` + task           | `404 {"error":"Task not found"}`    |
-| POST   | `/tasks`      | `{ "title": str }`                      | `201` + task           | `400` if title missing/empty         |
-| PUT    | `/tasks/{id}` | `{ "title"?: str, "done"?: bool }`       | `200` + task           | `400` empty title, `404` not found   |
-| DELETE | `/tasks/{id}` | —                                       | `204` no body          | `404` if not found                   |
+| Method | Path              | Body                                   | Success            | Errors                            |
+|--------|-------------------|------------------------------------------|----------------------|-------------------------------------|
+| GET    | `/`               | —                                       | `200`                | —                                    |
+| GET    | `/health`         | —                                       | `200 {"status":"ok"}`| `503` if DB unreachable             |
+| GET    | `/tasks`          | —                                       | `200` + array         | —                                    |
+| GET    | `/tasks/{id}`     | —                                       | `200` + task           | `404 {"error":"Task not found"}`    |
+| POST   | `/tasks`          | `{ "title": str }`                      | `201` + task           | `400` if title missing/empty         |
+| PUT    | `/tasks/{id}`     | `{ "title"?: str, "done"?: bool }`       | `200` + task           | `400` empty title, `404` not found   |
+| DELETE | `/tasks/{id}`     | —                                       | `204` no body          | `404` if not found                   |
+| POST   | `/ai/classify`    | `{ "text": str }`                        | `200` + classification | `422` validation, `504` timeout     |
+| GET    | `/ai/quarantine`  | —                                       | `200` + quarantine log | —                                    |
 
 All ids are passed as **parameterized query placeholders** (`%s`, psycopg
 style) — never string-concatenated into SQL.
+
+## AI Classification Endpoint
+
+The `/ai/classify` endpoint integrates an LLM to classify tasks into categories:
+- **billing** - Payment and subscription issues
+- **bug** - Software defects and errors
+- **feature** - New feature requests
+- **other** - Everything else
+
+### Features
+
+- **Schema Validation**: Pydantic ensures AI responses match expected structure
+- **Automatic Retry**: Exponential backoff with jitter for rate limits and server errors
+- **Response Caching**: Hash-based cache keys prevent redundant AI calls
+- **Kill Switch**: Set `AI_KILL_SWITCH=true` to disable AI calls instantly
+- **Stub Mode**: Set `AI_STUB_MODE=true` for development without API calls
+- **Repair Retry**: One extra attempt to fix schema validation failures
+- **Quarantine**: Failed responses logged separately for debugging
+
+### Example Usage
+
+```bash
+# Classify a task (requires AI_API_KEY in .env)
+curl -X POST http://localhost:8000/ai/classify \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Fix the crash when users click the billing button"}'
+
+# Response:
+{
+  "category": "bug",
+  "confidence": 0.95,
+  "reasoning": "Describes a software crash related to billing functionality"
+}
+
+# View quarantined responses
+curl http://localhost:8000/ai/quarantine
+```
+
+### Testing
+
+Run the 8 test cases for the AI endpoint:
+
+```bash
+pytest test_ai_endpoint.py -v
+```
+
+Tests cover:
+1. Stub mode functionality
+2. Kill switch functionality  
+3. Cache hit scenarios
+4. Cache miss scenarios
+5. Valid classification responses
+6. Timeout error handling (504)
+7. Validation error handling (422)
+8. Quarantine functionality
 
 ## Example
 

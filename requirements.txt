@@ -3,3 +3,6 @@ uvicorn[standard]
 psycopg[binary]
 python-dotenv
 pydantic
+openai
+httpx
+pytest
